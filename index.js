@@ -19,15 +19,16 @@ const client=new Client({intents:[GatewayIntentBits.Guilds,GatewayIntentBits.Gui
 const setupRunning=new Set();
 const rest=new REST({version:'10'}).setToken(token);
 const register=id=>registerCommands(rest,client.user.id,id);
-client.once('clientReady',async()=>{
+
+client.once('ready',async()=>{
  console.log(`[DISCORD] Aktif sebagai ${client.user.tag}`);
  client.user.setActivity('komunitas', {type:ActivityType.Watching});
  try{const globalResult=await registerGlobal(rest,client.user.id);if(globalResult.errors.length)console.error('[SLASH GLOBAL] Sebagian registrasi gagal:',globalResult.errors.join('; '));}catch(e){console.error('[SLASH GLOBAL] Registrasi gagal:',e.message);}
- try{web.start(client,register);}catch(e){console.error('[CONFIG]',e.message);process.exit(1);}
  // Startup reconciles newly invited/left guilds, without scanning permissions.
  console.log(`[INIT] ${state.active.size} server aktif dimuat.`);
  await reconcileAtStartup(client.guilds.cache.values(),{state});
 });
+
 client.on('guildCreate',async guild=>{if(!client.isReady())return;try{await state.markJoined(guild.id);console.log(`[GUILD ${guild.id}] Menunggu aktivasi dashboard.`);}catch(e){console.error(`[GUILD ${guild.id}] Gagal mencatat server: ${e.message}`);}});
 client.on('guildDelete',async guild=>{try{await state.markLeft(guild.id);console.log('[GUILD] Bot keluar; pengaturan server disimpan.');}catch(e){console.error('[GUILD] Gagal menyimpan status keluar; periksa MongoDB.');}});
 client.on('guildMemberAdd',async member=>{
@@ -75,4 +76,15 @@ client.on('interactionCreate',async i=>{
 });
 client.on('channelCreate',async channel=>{if(!channel.guild||!state.get(channel.guild.id)||setupRunning.has(channel.guild.id))return;try{await lockNewChannel(channel,client);}catch(e){console.error('[ROLE LOCK]',e.message);}});
 process.on('unhandledRejection',e=>console.error('[UNHANDLED]',e?.message||'unknown'));
-(async()=>{try{await state.init();await client.login(token);}catch(e){console.error('[START ERROR]',e.message);await state.close().catch(()=>{});process.exit(1);}})();
+
+(async()=>{
+ try{
+  await state.init();
+  web.start(client,register);
+  await client.login(token);
+ }catch(e){
+  console.error('[START ERROR]',e.message);
+  await state.close().catch(()=>{});
+  process.exit(1);
+ }
+})();
