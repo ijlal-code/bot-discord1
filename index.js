@@ -20,7 +20,7 @@ const setupRunning=new Set();
 const rest=new REST({version:'10'}).setToken(token);
 const register=id=>registerCommands(rest,client.user.id,id);
 
-client.once('ready',async()=>{
+client.once('clientReady',async()=>{
  console.log(`[DISCORD] Aktif sebagai ${client.user.tag}`);
  client.user.setActivity('komunitas', {type:ActivityType.Watching});
  try{const globalResult=await registerGlobal(rest,client.user.id);if(globalResult.errors.length)console.error('[SLASH GLOBAL] Sebagian registrasi gagal:',globalResult.errors.join('; '));}catch(e){console.error('[SLASH GLOBAL] Registrasi gagal:',e.message);}
@@ -80,8 +80,8 @@ process.on('unhandledRejection',e=>console.error('[UNHANDLED]',e?.message||'unkn
 (async()=>{
  try{
   await state.init();
-  web.start(client,register);
   await client.login(token);
+  web.start(client,register);
  }catch(e){
   console.error('[START ERROR]',e.message);
   await state.close().catch(()=>{});
